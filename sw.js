@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dcs-3d-v4';
+const CACHE_NAME = 'dcs-3d-v5';
 self.addEventListener('install', (e) => { self.skipWaiting(); });
 self.addEventListener('activate', (e) => { e.waitUntil(self.clients.claim()); });
 self.addEventListener('fetch', (e) => {

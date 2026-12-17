@@ -671,7 +671,7 @@ if (isIOS) {
 }
 window.openAR = () => { window.location.href = 'ar.html'; };
 window.showQR = () => {
-  const url = "https://daniyarsatybaldy90-glitch.github.io/dcs-3d/dac-site/" || window.location.href;
+  const url = "https://dcs-3d.github.io/dac-site/" || window.location.href;
   document.getElementById('qrUrl').textContent = url;
   const imgUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=6&data=' + encodeURIComponent(url);
   document.getElementById('qrImg').innerHTML = `<img src="${imgUrl}" width="220" height="220" alt="QR">`;
