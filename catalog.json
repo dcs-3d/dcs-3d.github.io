@@ -75,5 +75,12 @@
     "items_count": 85,
     "url": "https://dcs-3d.github.io/dac-site/",
     "updated": "17.12.2026 15:46"
+  },
+  "mss-shkaf-ath": {
+    "title": "Шкаф МСС+ШКАФ АТХ",
+    "size_mm": "1773x5298x1796",
+    "items_count": 551,
+    "url": "https://dcs-3d.github.io/mss-shkaf-ath/",
+    "updated": "18.12.2026 10:28"
   }
 }
