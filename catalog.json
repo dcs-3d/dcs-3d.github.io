@@ -82,5 +82,12 @@
     "items_count": 551,
     "url": "https://dcs-3d.github.io/mss-shkaf-ath/",
     "updated": "18.12.2026 10:28"
+  },
+  "dac-hv-out": {
+    "title": "Шкаф уличный УХЛ1 DAC-HV-OUT (1200х800х400)",
+    "size_mm": "800x1299x433",
+    "items_count": 81,
+    "url": "https://dcs-3d.github.io/dac-hv-out/",
+    "updated": "19.12.2026 10:03"
   }
 }

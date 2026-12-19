@@ -1,0 +1,830 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>DCS 3D-Шкаф: Шкаф уличный УХЛ1 DAC-HV-OUT (1200х800х400)</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Segoe UI',Arial,sans-serif;background:#0e1522;color:#e8eef7;overflow:hidden;height:100vh;display:flex;flex-direction:column}
+  header{background:#132036;border-bottom:1px solid #24395c;padding:8px 14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;z-index:10}
+  .brand{font-weight:700;font-size:15px;color:#4fd1ff;white-space:nowrap}
+  .cab-title{font-weight:700;font-size:15px;color:#fff}
+  .dims{font-size:12px;color:#9eb3cf;background:#1b2d4a;padding:3px 9px;border-radius:12px}
+  .toolbar{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}
+  button{background:#1e3354;color:#e8eef7;border:1px solid #355485;border-radius:6px;padding:6px 10px;font-size:12px;cursor:pointer;transition:.15s;font-family:inherit}
+  button:hover{background:#284673;border-color:#4fd1ff}
+  button.active{background:#0d7fa8;border-color:#4fd1ff;color:#fff;font-weight:600}
+  button.ar-btn{background:#0e8a4d;border-color:#2ce084;color:#fff;font-weight:700}
+  button.ar-btn:hover{background:#13a85e}
+  a.ar-link{background:#0e8a4d;border:1px solid #2ce084;border-radius:6px;padding:6px 10px;font-size:12px;color:#fff;font-weight:700;text-decoration:none;display:inline-flex;align-items:center}
+  .main{flex:1;display:flex;position:relative;overflow:hidden}
+  #viewport{flex:1;position:relative;cursor:grab}
+  #viewport:active{cursor:grabbing}
+  .views-bar{position:absolute;left:12px;bottom:14px;display:flex;gap:5px;flex-wrap:wrap;z-index:5}
+  .views-bar button{background:rgba(19,32,54,.88);backdrop-filter:blur(6px)}
+  .hint{position:absolute;left:12px;top:10px;background:rgba(19,32,54,.82);padding:6px 10px;border-radius:6px;font-size:11px;color:#b8cbe3;pointer-events:none}
+  @media(max-width:820px){
+    header{padding:6px 8px;gap:6px}
+    .brand,.dims,.hint{display:none}
+    .cab-title{font-size:13px}
+    button{padding:4px 7px;font-size:11px}
+    .views-bar{bottom:8px;left:6px;gap:3px}
+  }
+  #labelsLayer{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:4}
+  .tag3d{position:absolute;transform:translate(-50%,-50%);background:rgba(10,20,36,.88);color:#e8f6ff;border:1px solid #4fd1ff;border-radius:3px;padding:1px 4px;font-size:9.5px;font-weight:700;white-space:nowrap;pointer-events:auto;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.55);transition:background .12s}
+  .tag3d:hover{background:#0d7fa8;color:#fff;z-index:20}
+  .tag3d.sel{background:#00a8e8;color:#05101c;border-color:#fff;z-index:25}
+  aside{width:335px;background:#111c2e;border-left:1px solid #24395c;display:flex;flex-direction:column;z-index:8;transition:.2s}
+  @media(max-width:820px){aside{position:absolute;right:0;top:0;bottom:0;width:85vw;max-width:340px;transform:translateX(100%)} aside.open{transform:translateX(0)}}
+  .card{padding:12px;border-bottom:1px solid #24395c;background:#16253d}
+  .card h3{font-size:12px;text-transform:uppercase;color:#4fd1ff;letter-spacing:.5px;margin-bottom:8px}
+  .kv{display:grid;grid-template-columns:92px 1fr;gap:5px 8px;font-size:12.5px}
+  .k{color:#8fa6c4} .v{color:#fff;font-weight:500;word-break:break-word}
+  .v.dt{color:#4fd1ff;font-size:15px;font-weight:700}
+  .v.pg{color:#45e898;font-weight:700}
+  .search-box{padding:8px 10px;border-bottom:1px solid #24395c}
+  .search-box input{width:100%;padding:7px 10px;border-radius:6px;border:1px solid #355485;background:#0b1320;color:#fff;font-size:12.5px}
+  .list{flex:1;overflow-y:auto;padding:6px}
+  .row{padding:7px 9px;border-radius:6px;cursor:pointer;border:1px solid transparent;margin-bottom:3px;display:flex;justify-content:space-between;align-items:center;gap:6px}
+  .row:hover{background:#1b2d4a}
+  .row.sel{background:#173d59;border-color:#4fd1ff}
+  .row .rdt{font-weight:700;color:#4fd1ff;font-size:13px}
+  .row .rdesc{font-size:11px;color:#b8cbe3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:210px}
+  .row .rpg{font-size:11px;color:#45e898;white-space:nowrap;font-weight:600}
+  .modal{position:fixed;inset:0;background:rgba(6,10,18,.82);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+  .modal.show{display:flex}
+  .modal-box{background:#16253d;border:1px solid #355485;border-radius:12px;padding:18px;max-width:440px;width:100%;text-align:center}
+  .modal-box h2{font-size:16px;margin-bottom:10px;color:#4fd1ff}
+  .modal-box p{font-size:12.5px;color:#c2d3e8;margin:8px 0}
+  #qrImg{background:#fff;padding:10px;border-radius:8px;display:inline-block;margin:8px 0}
+  .url-txt{font-family:monospace;font-size:11px;background:#0b1320;padding:6px 8px;border-radius:6px;word-break:break-all;color:#7de3ff;margin:6px 0}
+</style>
+</head>
+<body>
+<header>
+  <span class="brand">DCS 3D</span>
+  <span class="cab-title">Шкаф уличный УХЛ1 DAC-HV-OUT (1200х800х400)</span>
+  <span class="dims">800 х 1299 х 433 мм</span>
+  <div class="toolbar">
+    <button id="btnLabels" class="active" onclick="toggleLabels()">Подписи (Вкл)</button>
+    <button id="btnDoor" class="active" onclick="toggleDoor()">Открыть дверь</button>
+    <button id="btnHideDoor" onclick="toggleHideDoor()">Снять дверь</button>
+    <button id="btnWalls" onclick="toggleWalls()">Снять стенки</button>
+    <button id="btnXray" onclick="toggleXray()">Рентген</button>
+    <button id="btnDims" class="active" onclick="toggleDims()">Габариты</button>
+    <button onclick="showQR()">QR-код</button>
+    <a id="arIosLink" class="ar-link" rel="ar" href="model.usdz" style="display:none"><img width="1" height="1" alt="">AR 1:1 (iPhone)</a>
+    <button id="arBtn" class="ar-btn" onclick="openAR()">AR 1:1 (телефон)</button>
+    <button id="btnPanel" onclick="document.getElementById('sidePanel').classList.toggle('open')">Состав</button>
+  </div>
+</header>
+
+<div class="main">
+  <div id="viewport">
+    <div id="labelsLayer"></div>
+    <div id="cadBadge" style="display:block;position:absolute;top:52px;left:50%;transform:translateX(-50%);background:rgba(15,34,62,.92);border:1px solid #38bdf8;color:#7de3ff;padding:6px 14px;border-radius:16px;font-size:12px;font-weight:600;z-index:8;pointer-events:none">Загрузка детальной 3D CAD-модели EPLAN...</div>
+    <div class="hint">ЛКМ / палец: вращать 360° | Колесо: зум | ПКМ: сдвиг | Клик по аппарату или подписи: карточка и лист схемы</div>
+    <div class="views-bar">
+      <button onclick="setView('iso')">Изометрия</button>
+      <button onclick="setView('front')">Спереди</button>
+      <button onclick="setView('left')">Слева</button>
+      <button onclick="setView('right')">Справа</button>
+      <button onclick="setView('back')">Сзади</button>
+      <button onclick="setView('top')">Сверху</button>
+      <button onclick="setView('bottom')">Снизу</button>
+    </div>
+  </div>
+
+  <aside id="sidePanel">
+    <div class="card">
+      <h3>Выбранный аппарат</h3>
+      <div class="kv" id="infoCard">
+        <div class="k">Статус</div><div class="v">Кликните по любому аппарату в шкафу или выберите из списка ниже</div>
+      </div>
+    </div>
+    <div class="search-box">
+      <input id="searchInput" type="text" placeholder="Поиск по ОУ (-1QF1, -3U2), артикулу, названию..." oninput="renderList()">
+    </div>
+    <div class="list" id="devList"></div>
+  </aside>
+</div>
+
+<div class="modal" id="qrModal" onclick="if(event.target===this)this.classList.remove('show')">
+  <div class="modal-box">
+    <h2>QR-код для телефона и чертежа ВО</h2>
+    <p>Наведите камеру телефона, чтобы открыть этот 3D-шкаф и поставить его в комнате в масштабе 1:1 (AR):</p>
+    <div id="qrImg"></div>
+    <div class="url-txt" id="qrUrl"></div>
+    <p style="font-size:11px;color:#8fa6c4">Подсказка: для открытия с телефона в офисе запустите ELAP_3D_Сервер.bat на ПК (телефон должен быть в том же Wi-Fi).</p>
+    <button onclick="document.getElementById('qrModal').classList.remove('show')" style="margin-top:8px">Закрыть</button>
+  </div>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/"
+  }
+}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const SCENE_DATA = {"project": "Долина ЦОД", "space": "DAC_HV_OUT_3D", "is_rack19": false, "cab_w": 800.0, "cab_d": 432.6, "cab_h": 1298.6, "items": [{"id": 1, "obj_id": "121/180/150732/0", "dt": "", "role": "device", "role_ru": "Аппарат / узел", "part": "", "desc": "Аппарат / узел", "func_text": "", "scheme_pages": "", "color_hex": "#596B85", "rgba": [0.35, 0.42, 0.52, 1.0], "metal": 0.3, "rough": 0.5, "x": 28.5, "y": 258.7, "z": 0.0, "sx": 343.0, "sy": 153.0, "sz": 10.0}, {"id": 2, "obj_id": "121/180/150733/0", "dt": "", "role": "device", "role_ru": "Аппарат / узел", "part": "", "desc": "Аппарат / узел", "func_text": "", "scheme_pages": "", "color_hex": "#596B85", "rgba": [0.35, 0.42, 0.52, 1.0], "metal": 0.3, "rough": 0.5, "x": 428.5, "y": 258.7, "z": 0.0, "sx": 343.0, "sy": 153.0, "sz": 10.0}, {"id": 3, "obj_id": "121/180/150907/0", "dt": "Сальник", "role": "gland", "role_ru": "Кабельный ввод", "part": "DKC.52M2012", "desc": "Кабельный ввод IP68 с мембраной", "func_text": "", "scheme_pages": "", "color_hex": "#6B7580", "rgba": [0.42, 0.46, 0.5, 1.0], "metal": 0.2, "rough": 0.6, "x": 57.1, "y": 275.4, "z": -22.0, "sx": 29.7, "sy": 29.7, "sz": 28.0}, {"id": 4, "obj_id": "121/180/150908/0", "dt": "Сальник", "role": "gland", "role_ru": "Кабельный ввод", "part": "DKC.52M2012", "desc": "Кабельный ввод IP68 с мембраной", "func_text": "", "scheme_pages": "", "color_hex": "#6B7580", "rgba": [0.42, 0.46, 0.5, 1.0], "metal": 0.2, "rough": 0.6, "x": 57.1, "y": 333.4, "z": -22.0, "sx": 29.7, "sy": 29.7, "sz": 28.0}, {"id": 5, "obj_id": "121/180/150909/0", "dt": "Сальник", "role": "gland", "role_ru": "Кабельный ввод", "part": "DKC.52M2012", "desc": "Кабельный ввод IP68 с мембраной", "func_text": "", "scheme_pages": "", "color_hex": "#6B7580", "rgba": [0.42, 0.46, 0.5, 1.0], "metal": 0.2, "rough": 0.6, "x": 94.2, "y": 275.4, "z": -22.0, "sx": 29.7, "sy": 29.7, "sz": 28.0}, {"id": 6, "obj_id": "121/180/150910/0", "dt": "Сальник", "role": "gland", "role_ru": "Кабельный ввод", "part": "DKC.52M2012", "desc": "Кабельный ввод IP68 с мембраной", "func_text": "", "scheme_pages": "", "color_hex": "#6B7580", "rgba": [0.42, 0.46, 0.5, 1.0], "metal": 0.2, "rough": 0.6, "x": 94.2, "y": 333.4, "z": -22.0, "sx": 29.7, "sy": 29.7, "sz": 28.0}, {"id": 7, "obj_id": "121/180/150911/0", "dt": "Сальник", "role": "gland", "role_ru": "Кабельный ввод", "part": "DKC.52M2012", "desc": "Кабельный ввод IP68 с мембраной", "func_text": "", "scheme_pages": "", "color_hex": "#6B7580", "rgba": [0.42, 0.46, 0.5, 1.0], "metal": 0.2, "rough": 0.6, "x": 131.2, "y": 275.4, "z": -22.0, "sx": 29.7, "sy": 29.7, "sz": 28.0}, {"id": 8, "obj_id": "121/180/150912/0", "dt": "Сальник", "role": "gland", "role_ru": "Кабельный ввод", "part": "DKC.52M2012", "desc": "Кабельный ввод IP68 с мембраной", "func_text": "", "scheme_pages": "", "color_hex": "#6B7580", "rgba": [0.42, 0.46, 0.5, 1.0], "metal": 0.2, "rough": 0.6, "x": 131.2, "y": 333.4, "z": -22.0, "sx": 29.7, "sy": 29.7, "sz": 28.0}, {"id": 9, "obj_id": "121/180/150913/0", "dt": "Сальник", "role": "gland", "role_ru": "Кабельный ввод", "part": "DKC.52M2012", "desc": "Кабельный ввод IP68 с мембраной", "func_text": "", "scheme_pages": "", "color_hex": "#6B7580", "rgba": [0.42, 0.46, 0.5, 1.0], "metal": 0.2, "rough": 0.6, "x": 168.2, "y": 275.4, "z": -22.0, "sx": 29.7, "sy": 29.7, "sz": 28.0}, {"id": 10, "obj_id": "121/180/150914/0", "dt": "Сальник", "role": "gland", "role_ru": "Кабельный ввод", "part": "DKC.52M2012", "desc": "Кабельный ввод IP68 с мембраной", "func_text": "", "scheme_pages": "", "color_hex": "#6B7580", "rgba": [0.42, 0.46, 0.5, 1.0], "metal": 0.2, "rough": 0.6, "x": 168.2, "y": 333.4, "z": -22.0, "sx": 29.7, "sy": 29.7, "sz": 28.0}, {"id": 11, "obj_id": "121/180/150915/0", "dt": "Сальник", "role": "gland", "role_ru": "Кабельный ввод", "part": "DKC.52M2012", "desc": "Кабельный ввод IP68 с мембраной", "func_text": "", "scheme_pages": "", "color_hex": "#6B7580", "rgba": [0.42, 0.46, 0.5, 1.0], "metal": 0.2, "rough": 0.6, "x": 205.2, "y": 275.4, "z": -22.0, "sx": 29.7, "sy": 29.7, "sz": 28.0}, {"id": 12, "obj_id": "121/180/150916/0", "dt": "Сальник", "role": "gland", "role_ru": "Кабельный ввод", "part": "DKC.52M2012", "desc": "Кабельный ввод IP68 с мембраной", "func_text": "", "scheme_pages": "", "color_hex": "#6B7580", "rgba": [0.42, 0.46, 0.5, 1.0], "metal": 0.2, "rough": 0.6, "x": 205.2, "y": 333.4, "z": -22.0, "sx": 29.7, "sy": 29.7, "sz": 28.0}, {"id": 13, "obj_id": "121/180/150917/0", "dt": "Сальник", "role": "gland", "role_ru": "Кабельный ввод", "part": "DKC.52M2012", "desc": "Кабельный ввод IP68 с мембраной", "func_text": "", "scheme_pages": "", "color_hex": "#6B7580", "rgba": [0.42, 0.46, 0.5, 1.0], "metal": 0.2, "rough": 0.6, "x": 242.2, "y": 275.4, "z": -22.0, "sx": 29.7, "sy": 29.7, "sz": 28.0}, {"id": 14, "obj_id": "121/180/150918/0", "dt": "Сальник", "role": "gland", "role_ru": "Кабельный ввод", "part": "DKC.52M2012", "desc": "Кабельный ввод IP68 с мембраной", "func_text": "", "scheme_pages": "", "color_hex": "#6B7580", "rgba": [0.42, 0.46, 0.5, 1.0], "metal": 0.2, "rough": 0.6, "x": 242.2, "y": 333.4, "z": -22.0, "sx": 29.7, "sy": 29.7, "sz": 28.0}, {"id": 15, "obj_id": "121/180/150919/0", "dt": "Сальник", "role": "gland", "role_ru": "Кабельный ввод", "part": "DKC.52M2012", "desc": "Кабельный ввод IP68 с мембраной", "func_text": "", "scheme_pages": "", "color_hex": "#6B7580", "rgba": [0.42, 0.46, 0.5, 1.0], "metal": 0.2, "rough": 0.6, "x": 279.1, "y": 275.4, "z": -22.0, "sx": 29.7, "sy": 29.7, "sz": 28.0}, {"id": 16, "obj_id": "121/180/150920/0", "dt": "Сальник", "role": "gland", "role_ru": "Кабельный ввод", "part": "DKC.52M2012", "desc": "Кабельный ввод IP68 с мембраной", "func_text": "", "scheme_pages": "", "color_hex": "#6B7580", "rgba": [0.42, 0.46, 0.5, 1.0], "metal": 0.2, "rough": 0.6, "x": 279.1, "y": 333.4, "z": -22.0, "sx": 29.7, "sy": 29.7, "sz": 28.0}, {"id": 17, "obj_id": "121/180/150921/0", "dt": "Сальник", "role": "gland", "role_ru": "Кабельный ввод", "part": "DKC.52M2012", "desc": "Кабельный ввод IP68 с мембраной", "func_text": "", "scheme_pages": "", "color_hex": "#6B7580", "rgba": [0.42, 0.46, 0.5, 1.0], "metal": 0.2, "rough": 0.6, "x": 316.1, "y": 275.4, "z": -22.0, "sx": 29.7, "sy": 29.7, "sz": 28.0}, {"id": 18, "obj_id": "121/180/150922/0", "dt": "Сальник", "role": "gland", "role_ru": "Кабельный ввод", "part": "DKC.52M2012", "desc": "Кабельный ввод IP68 с мембраной", "func_text": "", "scheme_pages": "", "color_hex": "#6B7580", "rgba": [0.42, 0.46, 0.5, 1.0], "metal": 0.2, "rough": 0.6, "x": 316.1, "y": 333.4, "z": -22.0, "sx": 29.7, "sy": 29.7, "sz": 28.0}, {"id": 19, "obj_id": "121/180/150923/0", "dt": "Сальник", "role": "gland", "role_ru": "Кабельный ввод", "part": "DKC.52M2012", "desc": "Кабельный ввод IP68 с мембраной", "func_text": "", "scheme_pages": "", "color_hex": "#6B7580", "rgba": [0.42, 0.46, 0.5, 1.0], "metal": 0.2, "rough": 0.6, "x": 450.1, "y": 275.4, "z": -22.0, "sx": 29.7, "sy": 29.7, "sz": 28.0}, {"id": 20, "obj_id": "121/180/150924/0", "dt": "Сальник", "role": "gland", "role_ru": "Кабельный ввод", "part": "DKC.52M2012", "desc": "Кабельный ввод IP68 с мембраной", "func_text": "", "scheme_pages": "", "color_hex": "#6B7580", "rgba": [0.42, 0.46, 0.5, 1.0], "metal": 0.2, "rough": 0.6, "x": 487.1, "y": 275.4, "z": -22.0, "sx": 29.7, "sy": 29.7, "sz": 28.0}, {"id": 21, "obj_id": "121/180/150925/0", "dt": "Сальник", "role": "gland", "role_ru": "Кабельный ввод", "part": "DKC.52M2012", "desc": "Кабельный ввод IP68 с мембраной", "func_text": "", "scheme_pages": "", "color_hex": "#6B7580", "rgba": [0.42, 0.46, 0.5, 1.0], "metal": 0.2, "rough": 0.6, "x": 524.1, "y": 275.4, "z": -22.0, "sx": 29.7, "sy": 29.7, "sz": 28.0}, {"id": 22, "obj_id": "121/180/150926/0", "dt": "Сальник", "role": "gland", "role_ru": "Кабельный ввод", "part": "DKC.52M2012", "desc": "Кабельный ввод IP68 с мембраной", "func_text": "", "scheme_pages": "", "color_hex": "#6B7580", "rgba": [0.42, 0.46, 0.5, 1.0], "metal": 0.2, "rough": 0.6, "x": 561.1, "y": 275.4, "z": -22.0, "sx": 29.7, "sy": 29.7, "sz": 28.0}, {"id": 23, "obj_id": "121/180/150927/0", "dt": "Сальник", "role": "gland", "role_ru": "Кабельный ввод", "part": "DKC.52M2012", "desc": "Кабельный ввод IP68 с мембраной", "func_text": "", "scheme_pages": "", "color_hex": "#6B7580", "rgba": [0.42, 0.46, 0.5, 1.0], "metal": 0.2, "rough": 0.6, "x": 598.1, "y": 275.4, "z": -22.0, "sx": 29.7, "sy": 29.7, "sz": 28.0}, {"id": 24, "obj_id": "121/180/150928/0", "dt": "Сальник", "role": "gland", "role_ru": "Кабельный ввод", "part": "DKC.52M2012", "desc": "Кабельный ввод IP68 с мембраной", "func_text": "", "scheme_pages": "", "color_hex": "#6B7580", "rgba": [0.42, 0.46, 0.5, 1.0], "metal": 0.2, "rough": 0.6, "x": 635.1, "y": 275.4, "z": -22.0, "sx": 29.7, "sy": 29.7, "sz": 28.0}, {"id": 25, "obj_id": "121/180/150929/0", "dt": "Сальник", "role": "gland", "role_ru": "Кабельный ввод", "part": "DKC.52M2012", "desc": "Кабельный ввод IP68 с мембраной", "func_text": "", "scheme_pages": "", "color_hex": "#6B7580", "rgba": [0.42, 0.46, 0.5, 1.0], "metal": 0.2, "rough": 0.6, "x": 672.1, "y": 275.4, "z": -22.0, "sx": 29.7, "sy": 29.7, "sz": 28.0}, {"id": 26, "obj_id": "121/180/150930/0", "dt": "Сальник", "role": "gland", "role_ru": "Кабельный ввод", "part": "DKC.52M2012", "desc": "Кабельный ввод IP68 с мембраной", "func_text": "", "scheme_pages": "", "color_hex": "#6B7580", "rgba": [0.42, 0.46, 0.5, 1.0], "metal": 0.2, "rough": 0.6, "x": 709.1, "y": 275.4, "z": -22.0, "sx": 29.7, "sy": 29.7, "sz": 28.0}, {"id": 27, "obj_id": "121/180/150931/0", "dt": "Сальник", "role": "gland", "role_ru": "Кабельный ввод", "part": "DKC.52M2012", "desc": "Кабельный ввод IP68 с мембраной", "func_text": "", "scheme_pages": "", "color_hex": "#6B7580", "rgba": [0.42, 0.46, 0.5, 1.0], "metal": 0.2, "rough": 0.6, "x": 450.1, "y": 333.4, "z": -22.0, "sx": 29.7, "sy": 29.7, "sz": 28.0}, {"id": 28, "obj_id": "121/180/150932/0", "dt": "Сальник", "role": "gland", "role_ru": "Кабельный ввод", "part": "DKC.52M2012", "desc": "Кабельный ввод IP68 с мембраной", "func_text": "", "scheme_pages": "", "color_hex": "#6B7580", "rgba": [0.42, 0.46, 0.5, 1.0], "metal": 0.2, "rough": 0.6, "x": 487.1, "y": 333.4, "z": -22.0, "sx": 29.7, "sy": 29.7, "sz": 28.0}, {"id": 29, "obj_id": "121/180/150933/0", "dt": "Сальник", "role": "gland", "role_ru": "Кабельный ввод", "part": "DKC.52M2012", "desc": "Кабельный ввод IP68 с мембраной", "func_text": "", "scheme_pages": "", "color_hex": "#6B7580", "rgba": [0.42, 0.46, 0.5, 1.0], "metal": 0.2, "rough": 0.6, "x": 524.1, "y": 333.4, "z": -22.0, "sx": 29.7, "sy": 29.7, "sz": 28.0}, {"id": 30, "obj_id": "121/180/150934/0", "dt": "Сальник", "role": "gland", "role_ru": "Кабельный ввод", "part": "DKC.52M2012", "desc": "Кабельный ввод IP68 с мембраной", "func_text": "", "scheme_pages": "", "color_hex": "#6B7580", "rgba": [0.42, 0.46, 0.5, 1.0], "metal": 0.2, "rough": 0.6, "x": 561.1, "y": 333.4, "z": -22.0, "sx": 29.7, "sy": 29.7, "sz": 28.0}, {"id": 31, "obj_id": "121/180/150935/0", "dt": "Сальник", "role": "gland", "role_ru": "Кабельный ввод", "part": "DKC.52M2012", "desc": "Кабельный ввод IP68 с мембраной", "func_text": "", "scheme_pages": "", "color_hex": "#6B7580", "rgba": [0.42, 0.46, 0.5, 1.0], "metal": 0.2, "rough": 0.6, "x": 597.3, "y": 329.6, "z": -24.0, "sx": 37.4, "sy": 37.4, "sz": 35.5}, {"id": 32, "obj_id": "121/180/150936/0", "dt": "Сальник", "role": "gland", "role_ru": "Кабельный ввод", "part": "DKC.52M2012", "desc": "Кабельный ввод IP68 с мембраной", "func_text": "", "scheme_pages": "", "color_hex": "#6B7580", "rgba": [0.42, 0.46, 0.5, 1.0], "metal": 0.2, "rough": 0.6, "x": 635.3, "y": 329.6, "z": -24.0, "sx": 37.4, "sy": 37.4, "sz": 35.5}, {"id": 33, "obj_id": "121/180/150937/0", "dt": "Сальник", "role": "gland", "role_ru": "Кабельный ввод", "part": "DKC.52M2012", "desc": "Кабельный ввод IP68 с мембраной", "func_text": "", "scheme_pages": "", "color_hex": "#6B7580", "rgba": [0.42, 0.46, 0.5, 1.0], "metal": 0.2, "rough": 0.6, "x": 673.3, "y": 329.6, "z": -24.0, "sx": 37.4, "sy": 37.4, "sz": 35.5}, {"id": 34, "obj_id": "121/180/150938/0", "dt": "Сальник", "role": "gland", "role_ru": "Кабельный ввод", "part": "DKC.52M2012", "desc": "Кабельный ввод IP68 с мембраной", "func_text": "", "scheme_pages": "", "color_hex": "#6B7580", "rgba": [0.42, 0.46, 0.5, 1.0], "metal": 0.2, "rough": 0.6, "x": 711.3, "y": 329.6, "z": -24.0, "sx": 37.4, "sy": 37.4, "sz": 35.5}, {"id": 35, "obj_id": "121/180/150939/0", "dt": "", "role": "device", "role_ru": "Аппарат / узел", "part": "", "desc": "Аппарат / узел", "func_text": "", "scheme_pages": "", "color_hex": "#596B85", "rgba": [0.35, 0.42, 0.52, 1.0], "metal": 0.3, "rough": 0.5, "x": 0.0, "y": 0.0, "z": 1200.0, "sx": 800.0, "sy": 432.6, "sz": 74.6}, {"id": 36, "obj_id": "121/180/150940/0", "dt": "-8EL1", "role": "device", "role_ru": "Аппарат / узел", "part": "DKC.R5MCPCRS", "desc": "Светильник LED 4 Вт\nс концевым выкл. двери", "func_text": "Светильник LED 4 Вт\nс концевым выкл. двери", "scheme_pages": "&9/1", "color_hex": "#596B85", "rgba": [0.35, 0.42, 0.52, 1.0], "metal": 0.3, "rough": 0.5, "x": 345.0, "y": 92.3, "z": 1142.0, "sx": 105.4, "sy": 88.2, "sz": 46.2}, {"id": 37, "obj_id": "121/180/150941/0", "dt": "-8SK1", "role": "device", "role_ru": "Аппарат / узел", "part": "DKC.R5THNC", "desc": "Термостат\nобогрева\nУставка +5 °C", "func_text": "Термостат\nобогрева\nУставка +5 °C", "scheme_pages": "&9/9", "color_hex": "#596B85", "rgba": [0.35, 0.42, 0.52, 1.0], "metal": 0.3, "rough": 0.5, "x": 485.0, "y": 341.5, "z": 752.0, "sx": 39.5, "sy": 54.3, "sz": 90.6}, {"id": 38, "obj_id": "121/180/150942/0", "dt": "-8SH1", "role": "device", "role_ru": "Аппарат / узел", "part": "DKC.R5GS01", "desc": "Гигростат\nантиконденсатный\nУставка >65% RH", "func_text": "Гигростат\nантиконденсатный\nУставка >65% RH", "scheme_pages": "&9/9", "color_hex": "#596B85", "rgba": [0.35, 0.42, 0.52, 1.0], "metal": 0.3, "rough": 0.5, "x": 540.0, "y": 341.5, "z": 752.0, "sx": 50.0, "sy": 54.3, "sz": 90.6}, {"id": 39, "obj_id": "121/180/150943/0", "dt": "-8SK2", "role": "device", "role_ru": "Аппарат / узел", "part": "DKC.R5THNC", "desc": "Термостат аварийный\nУставка < 0 °C (DI 10)", "func_text": "Термостат аварийный\nУставка < 0 °C (DI 10)", "scheme_pages": "&9/9", "color_hex": "#596B85", "rgba": [0.35, 0.42, 0.52, 1.0], "metal": 0.3, "rough": 0.5, "x": 602.0, "y": 341.5, "z": 752.0, "sx": 39.5, "sy": 54.3, "sz": 90.6}, {"id": 40, "obj_id": "121/184/150757/0", "dt": "Короб", "role": "wire_duct", "role_ru": "Кабель-канал 40х60", "part": "", "desc": "Кабель-канал перфорированный 40х60", "func_text": "", "scheme_pages": "", "color_hex": "#737D8A", "rgba": [0.45, 0.49, 0.54, 1.0], "metal": 0.1, "rough": 0.75, "x": 50.0, "y": 343.3, "z": 93.5, "sx": 40.0, "sy": 60.0, "sz": 1020.0}, {"id": 41, "obj_id": "121/184/150760/0", "dt": "Короб", "role": "wire_duct", "role_ru": "Кабель-канал 40х60", "part": "", "desc": "Кабель-канал перфорированный 40х60", "func_text": "", "scheme_pages": "", "color_hex": "#737D8A", "rgba": [0.45, 0.49, 0.54, 1.0], "metal": 0.1, "rough": 0.75, "x": 710.0, "y": 343.3, "z": 93.5, "sx": 40.0, "sy": 60.0, "sz": 1020.0}, {"id": 42, "obj_id": "121/184/150763/0", "dt": "Короб", "role": "wire_duct", "role_ru": "Кабель-канал 40х60", "part": "", "desc": "Кабель-канал перфорированный 40х60", "func_text": "", "scheme_pages": "", "color_hex": "#737D8A", "rgba": [0.45, 0.49, 0.54, 1.0], "metal": 0.1, "rough": 0.75, "x": 90.0, "y": 343.3, "z": 1073.5, "sx": 620.0, "sy": 60.0, "sz": 40.0}, {"id": 43, "obj_id": "121/184/150766/0", "dt": "Короб", "role": "wire_duct", "role_ru": "Кабель-канал 40х60", "part": "", "desc": "Кабель-канал перфорированный 40х60", "func_text": "", "scheme_pages": "", "color_hex": "#737D8A", "rgba": [0.45, 0.49, 0.54, 1.0], "metal": 0.1, "rough": 0.75, "x": 90.0, "y": 343.3, "z": 873.5, "sx": 620.0, "sy": 60.0, "sz": 40.0}, {"id": 44, "obj_id": "121/184/150769/0", "dt": "Короб", "role": "wire_duct", "role_ru": "Кабель-канал 40х60", "part": "", "desc": "Кабель-канал перфорированный 40х60", "func_text": "", "scheme_pages": "", "color_hex": "#737D8A", "rgba": [0.45, 0.49, 0.54, 1.0], "metal": 0.1, "rough": 0.75, "x": 90.0, "y": 343.3, "z": 653.5, "sx": 620.0, "sy": 60.0, "sz": 40.0}, {"id": 45, "obj_id": "121/184/150772/0", "dt": "Короб", "role": "wire_duct", "role_ru": "Кабель-канал 40х60", "part": "", "desc": "Кабель-канал перфорированный 40х60", "func_text": "", "scheme_pages": "", "color_hex": "#737D8A", "rgba": [0.45, 0.49, 0.54, 1.0], "metal": 0.1, "rough": 0.75, "x": 90.0, "y": 343.3, "z": 463.5, "sx": 620.0, "sy": 60.0, "sz": 40.0}, {"id": 46, "obj_id": "121/184/150775/0", "dt": "Короб", "role": "wire_duct", "role_ru": "Кабель-канал 40х60", "part": "", "desc": "Кабель-канал перфорированный 40х60", "func_text": "", "scheme_pages": "", "color_hex": "#737D8A", "rgba": [0.45, 0.49, 0.54, 1.0], "metal": 0.1, "rough": 0.75, "x": 90.0, "y": 343.3, "z": 273.5, "sx": 620.0, "sy": 60.0, "sz": 40.0}, {"id": 47, "obj_id": "121/184/150778/0", "dt": "", "role": "din_rail", "role_ru": "DIN-рейка 35х7,5", "part": "", "desc": "DIN-рейка перфорированная 35х7,5", "func_text": "", "scheme_pages": "", "color_hex": "#C7CCD1", "rgba": [0.78, 0.8, 0.82, 1.0], "metal": 0.8, "rough": 0.3, "x": 105.0, "y": 399.3, "z": 977.9, "sx": 590.0, "sy": 7.5, "sz": 35.0}, {"id": 48, "obj_id": "121/180/150781/0", "dt": "-1QF1", "role": "breaker", "role_ru": "Автомат / УЗИП", "part": "SE.A9F79206", "desc": "Ввод А\nActi9", "func_text": "Ввод А\nActi9", "scheme_pages": "&9/1", "color_hex": "#EAECEF", "rgba": [0.92, 0.93, 0.94, 1.0], "metal": 0.1, "rough": 0.55, "x": 115.0, "y": 327.1, "z": 945.4, "sx": 35.4, "sy": 74.4, "sz": 95.4}, {"id": 49, "obj_id": "121/180/150782/0", "dt": "-1QF2", "role": "breaker", "role_ru": "Автомат / УЗИП", "part": "SE.A9F79206", "desc": "Ввод Б\nActi9", "func_text": "Ввод Б\nActi9", "scheme_pages": "&9/1", "color_hex": "#EAECEF", "rgba": [0.92, 0.93, 0.94, 1.0], "metal": 0.1, "rough": 0.55, "x": 157.0, "y": 327.1, "z": 945.4, "sx": 35.4, "sy": 74.4, "sz": 95.4}, {"id": 50, "obj_id": "121/180/150783/0", "dt": "-1QF3", "role": "breaker", "role_ru": "Автомат / УЗИП", "part": "SE.A9D32610", "desc": "Дифавтомат розетки и света\nActi9 iDPN N Vigi", "func_text": "Дифавтомат розетки и света\nActi9 iDPN N Vigi", "scheme_pages": "&9/1", "color_hex": "#EAECEF", "rgba": [0.92, 0.93, 0.94, 1.0], "metal": 0.1, "rough": 0.55, "x": 199.0, "y": 327.1, "z": 945.4, "sx": 35.4, "sy": 74.4, "sz": 95.4}, {"id": 51, "obj_id": "121/180/150784/0", "dt": "-1QF4", "role": "breaker", "role_ru": "Автомат / УЗИП", "part": "SE.A9D32610", "desc": "АВДТ обогрева шкафа\nC10А, 30 мА, тип A\nActi9 iDPN N Vigi", "func_text": "АВДТ обогрева шкафа\nC10А, 30 мА, тип A\nActi9 iDPN N Vigi", "scheme_pages": "&9/9", "color_hex": "#EAECEF", "rgba": [0.92, 0.93, 0.94, 1.0], "metal": 0.1, "rough": 0.55, "x": 241.0, "y": 327.0, "z": 946.2, "sx": 35.6, "sy": 74.3, "sz": 94.6}, {"id": 52, "obj_id": "121/180/150785/0", "dt": "-1FV1", "role": "breaker", "role_ru": "Автомат / УЗИП", "part": "PXC.2907928", "desc": "УЗИП типа 3, 230 В\nPLT-SEC-T3-230-FM-PT", "func_text": "УЗИП типа 3, 230 В\nPLT-SEC-T3-230-FM-PT", "scheme_pages": "&9/1", "color_hex": "#EAECEF", "rgba": [0.92, 0.93, 0.94, 1.0], "metal": 0.1, "rough": 0.55, "x": 289.0, "y": 329.0, "z": 943.0, "sx": 17.7, "sy": 72.8, "sz": 101.0}, {"id": 53, "obj_id": "121/180/150786/0", "dt": "-1FV2", "role": "breaker", "role_ru": "Автомат / УЗИП", "part": "PXC.2907928", "desc": "УЗИП типа 3, 230 В\nPLT-SEC-T3-230-FM-PT", "func_text": "УЗИП типа 3, 230 В\nPLT-SEC-T3-230-FM-PT", "scheme_pages": "&9/1", "color_hex": "#EAECEF", "rgba": [0.92, 0.93, 0.94, 1.0], "metal": 0.1, "rough": 0.55, "x": 329.0, "y": 329.0, "z": 943.0, "sx": 17.7, "sy": 72.8, "sz": 101.0}, {"id": 54, "obj_id": "121/180/150787/0", "dt": "-1XS1", "role": "pdu", "role_ru": "Розетка / PDU", "part": "SE.A9A15310", "desc": "Розетка сервисная\n230 В, 16 А, 2P+E\nActi9 iPC", "func_text": "Розетка сервисная\n230 В, 16 А, 2P+E\nActi9 iPC", "scheme_pages": "&9/1", "color_hex": "#3D4247", "rgba": [0.24, 0.26, 0.28, 1.0], "metal": 0.3, "rough": 0.5, "x": 373.0, "y": 333.4, "z": 948.3, "sx": 44.7, "sy": 67.9, "sz": 85.6}, {"id": 55, "obj_id": "121/180/150788/0", "dt": "-2G1", "role": "psu", "role_ru": "Блок питания / Диод", "part": "PXC.2904601", "desc": "Блок питания / Диод", "func_text": "", "scheme_pages": "&9/2", "color_hex": "#475766", "rgba": [0.28, 0.34, 0.4, 1.0], "metal": 0.55, "rough": 0.4, "x": 435.0, "y": 270.6, "z": 930.6, "sx": 36.0, "sy": 131.8, "sz": 130.2}, {"id": 56, "obj_id": "121/180/150789/0", "dt": "-2G2", "role": "psu", "role_ru": "Блок питания / Диод", "part": "PXC.2904601", "desc": "Блок питания / Диод", "func_text": "", "scheme_pages": "&9/2", "color_hex": "#475766", "rgba": [0.28, 0.34, 0.4, 1.0], "metal": 0.55, "rough": 0.4, "x": 501.0, "y": 270.6, "z": 930.6, "sx": 36.0, "sy": 131.8, "sz": 130.2}, {"id": 57, "obj_id": "121/180/150790/0", "dt": "-2VD1", "role": "psu", "role_ru": "Блок питания / Диод", "part": "PXC.2907719", "desc": "Блок питания / Диод", "func_text": "", "scheme_pages": "&9/2", "color_hex": "#475766", "rgba": [0.28, 0.34, 0.4, 1.0], "metal": 0.55, "rough": 0.4, "x": 567.0, "y": 270.7, "z": 930.0, "sx": 50.6, "sy": 131.7, "sz": 130.7}, {"id": 58, "obj_id": "121/184/150791/0", "dt": "", "role": "din_rail", "role_ru": "DIN-рейка 35х7,5", "part": "", "desc": "DIN-рейка перфорированная 35х7,5", "func_text": "", "scheme_pages": "", "color_hex": "#C7CCD1", "rgba": [0.78, 0.8, 0.82, 1.0], "metal": 0.8, "rough": 0.3, "x": 105.0, "y": 399.8, "z": 766.1, "sx": 590.0, "sy": 7.5, "sz": 35.0}, {"id": 59, "obj_id": "121/180/150794/0", "dt": "-7U1", "role": "switch", "role_ru": "Коммутатор / Шлюз", "part": "SIE.6GK5224-4GS00-2AC2", "desc": "Коммутатор SCALANCE XC216-4C (ШСД ОВ/ХС)", "func_text": "Коммутатор SCALANCE XC216-4C (ШСД ОВ/ХС)", "scheme_pages": "&11/4, &11/5, &9/7, &9/8", "color_hex": "#1A6B7A", "rgba": [0.1, 0.42, 0.48, 1.0], "metal": 0.45, "rough": 0.4, "x": 113.0, "y": 278.8, "z": 708.9, "sx": 140.0, "sy": 125.0, "sz": 149.4}, {"id": 60, "obj_id": "121/180/150795/0", "dt": "-6U1", "role": "switch", "role_ru": "Коммутатор / Шлюз", "part": "MOXA.MB3270", "desc": "Шлюз Modbus RTU/ASCII - Modbus TCP\nMOXA MGate MB3270", "func_text": "Шлюз Modbus RTU/ASCII - Modbus TCP\nMOXA MGate MB3270", "scheme_pages": "&9/6", "color_hex": "#1A6B7A", "rgba": [0.1, 0.42, 0.48, 1.0], "metal": 0.45, "rough": 0.4, "x": 267.1, "y": 310.8, "z": 713.5, "sx": 27.0, "sy": 89.2, "sz": 135.1}, {"id": 61, "obj_id": "121/180/150796/0", "dt": "-3A1", "role": "plc", "role_ru": "ПЛК / Модуль I/O", "part": "", "desc": "ПЛК / Модуль I/O", "func_text": "", "scheme_pages": "&9/3", "color_hex": "#293842", "rgba": [0.16, 0.22, 0.26, 1.0], "metal": 0.25, "rough": 0.45, "x": 311.0, "y": 328.0, "z": 718.8, "sx": 45.0, "sy": 74.2, "sz": 125.9}, {"id": 62, "obj_id": "121/180/150797/0", "dt": "-3A2", "role": "plc", "role_ru": "ПЛК / Модуль I/O", "part": "PXC.2688310", "desc": "ПЛК / Модуль I/O", "func_text": "", "scheme_pages": "&9/3, &9/4, &9/5", "color_hex": "#293842", "rgba": [0.16, 0.22, 0.26, 1.0], "metal": 0.25, "rough": 0.45, "x": 358.0, "y": 349.4, "z": 718.4, "sx": 35.0, "sy": 52.8, "sz": 126.2}, {"id": 63, "obj_id": "121/180/150798/0", "dt": "-6FV1", "role": "breaker", "role_ru": "Автомат / УЗИП", "part": "PXC.2906796", "desc": "УЗИП RS-485\nTTC-6P-3-HF-F-M-12DC-PT-I", "func_text": "УЗИП RS-485\nTTC-6P-3-HF-F-M-12DC-PT-I", "scheme_pages": "&9/6", "color_hex": "#EAECEF", "rgba": [0.92, 0.93, 0.94, 1.0], "metal": 0.1, "rough": 0.55, "x": 401.1, "y": 326.0, "z": 738.5, "sx": 25.6, "sy": 76.8, "sz": 90.0}, {"id": 64, "obj_id": "121/180/150799/0", "dt": "-6FV2", "role": "breaker", "role_ru": "Автомат / УЗИП", "part": "PXC.2906796", "desc": "УЗИП RS-485\nTTC-6P-3-HF-F-M-12DC-PT-I", "func_text": "УЗИП RS-485\nTTC-6P-3-HF-F-M-12DC-PT-I", "scheme_pages": "&9/6", "color_hex": "#EAECEF", "rgba": [0.92, 0.93, 0.94, 1.0], "metal": 0.1, "rough": 0.55, "x": 425.1, "y": 326.0, "z": 738.5, "sx": 25.6, "sy": 76.8, "sz": 90.0}, {"id": 65, "obj_id": "121/184/150800/0", "dt": "", "role": "din_rail", "role_ru": "DIN-рейка 35х7,5", "part": "", "desc": "DIN-рейка перфорированная 35х7,5", "func_text": "", "scheme_pages": "", "color_hex": "#C7CCD1", "rgba": [0.78, 0.8, 0.82, 1.0], "metal": 0.8, "rough": 0.3, "x": 105.0, "y": 399.3, "z": 561.0, "sx": 590.0, "sy": 7.5, "sz": 35.0}, {"id": 66, "obj_id": "121/180/150803/0", "dt": "-7XF1", "role": "terminal", "role_ru": "Клеммник", "part": "PXC.1019711", "desc": "Бокс оптический DIN-рейка\nFOC-FDX20-PP-LCD6-OSP-PT9", "func_text": "Бокс оптический DIN-рейка\nFOC-FDX20-PP-LCD6-OSP-PT9", "scheme_pages": "&11/1, &9/7", "color_hex": "#9EA6B0", "rgba": [0.62, 0.65, 0.69, 1.0], "metal": 0.1, "rough": 0.7, "x": 120.0, "y": 267.2, "z": 513.5, "sx": 40.0, "sy": 134.6, "sz": 130.0}, {"id": 67, "obj_id": "121/180/150804/0", "dt": "-7XF2", "role": "terminal", "role_ru": "Клеммник", "part": "PXC.1019711", "desc": "Бокс оптический DIN-рейка\nFOC-FDX20-PP-LCD6-OSP-PT9", "func_text": "Бокс оптический DIN-рейка\nFOC-FDX20-PP-LCD6-OSP-PT9", "scheme_pages": "&11/1, &9/7", "color_hex": "#9EA6B0", "rgba": [0.62, 0.65, 0.69, 1.0], "metal": 0.1, "rough": 0.7, "x": 173.0, "y": 267.2, "z": 513.5, "sx": 40.0, "sy": 134.6, "sz": 130.0}, {"id": 68, "obj_id": "121/180/150809/0", "dt": "-2X1", "role": "terminal", "role_ru": "Клеммник", "part": "PXC.3022276+0807575", "desc": "Клеммник", "func_text": "", "scheme_pages": "&9/2", "color_hex": "#9EA6B0", "rgba": [0.62, 0.65, 0.69, 1.0], "metal": 0.1, "rough": 0.7, "x": 265.8, "y": 366.6, "z": 554.4, "sx": 5.2, "sy": 35.2, "sz": 48.6}, {"id": 69, "obj_id": "121/180/150818/0", "dt": "-2X3", "role": "terminal", "role_ru": "Клеммник", "part": "", "desc": "Клеммник", "func_text": "", "scheme_pages": "", "color_hex": "#9EA6B0", "rgba": [0.62, 0.65, 0.69, 1.0], "metal": 0.1, "rough": 0.7, "x": 338.6, "y": 366.6, "z": 554.4, "sx": 5.2, "sy": 35.2, "sz": 48.6}, {"id": 70, "obj_id": "121/180/150829/0", "dt": "-2X5", "role": "terminal", "role_ru": "Клеммник", "part": "", "desc": "Клеммник", "func_text": "", "scheme_pages": "", "color_hex": "#9EA6B0", "rgba": [0.62, 0.65, 0.69, 1.0], "metal": 0.1, "rough": 0.7, "x": 426.8, "y": 365.0, "z": 554.4, "sx": 5.2, "sy": 36.9, "sz": 61.9}, {"id": 71, "obj_id": "121/184/150835/0", "dt": "", "role": "wire_duct", "role_ru": "Кабель-канал 40х60", "part": "", "desc": "Кабель-канал 40х60", "func_text": "", "scheme_pages": "", "color_hex": "#737D8A", "rgba": [0.45, 0.49, 0.54, 1.0], "metal": 0.1, "rough": 0.75, "x": 105.0, "y": 365.0, "z": 364.0, "sx": 590.0, "sy": 38.4, "sz": 62.2}, {"id": 72, "obj_id": "121/180/150840/0", "dt": "-1X1", "role": "terminal", "role_ru": "Клеммник", "part": "", "desc": "ЩР1-A", "func_text": "ЩР1-A", "scheme_pages": "&11/1", "color_hex": "#9EA6B0", "rgba": [0.62, 0.65, 0.69, 1.0], "metal": 0.1, "rough": 0.7, "x": 129.4, "y": 366.6, "z": 364.4, "sx": 5.2, "sy": 35.2, "sz": 48.6}, {"id": 73, "obj_id": "121/180/150845/0", "dt": "-1X2", "role": "terminal", "role_ru": "Клеммник", "part": "", "desc": "ЩР1-A", "func_text": "ЩР1-A", "scheme_pages": "&11/1", "color_hex": "#9EA6B0", "rgba": [0.62, 0.65, 0.69, 1.0], "metal": 0.1, "rough": 0.7, "x": 173.4, "y": 366.6, "z": 364.4, "sx": 5.2, "sy": 35.2, "sz": 48.6}, {"id": 74, "obj_id": "121/180/150852/0", "dt": "-4X1", "role": "terminal", "role_ru": "Клеммник", "part": "", "desc": "ЩР1-A", "func_text": "ЩР1-A", "scheme_pages": "&11/2", "color_hex": "#9EA6B0", "rgba": [0.62, 0.65, 0.69, 1.0], "metal": 0.1, "rough": 0.7, "x": 231.8, "y": 366.6, "z": 364.4, "sx": 5.2, "sy": 35.2, "sz": 48.6}, {"id": 75, "obj_id": "121/180/150864/0", "dt": "-5X1", "role": "terminal", "role_ru": "Клеммник", "part": "", "desc": "ЩР1-A", "func_text": "ЩР1-A", "scheme_pages": "&11/2, &11/3", "color_hex": "#9EA6B0", "rgba": [0.62, 0.65, 0.69, 1.0], "metal": 0.1, "rough": 0.7, "x": 316.2, "y": 366.6, "z": 364.4, "sx": 5.2, "sy": 35.2, "sz": 48.6}, {"id": 76, "obj_id": "121/180/150874/0", "dt": "-6X1", "role": "terminal", "role_ru": "Клеммник", "part": "", "desc": "ШСД ОВ/ХС, клеммы RS-485 Порт 1 (размыкат.)", "func_text": "ШСД ОВ/ХС, клеммы RS-485 Порт 1 (размыкат.)", "scheme_pages": "&11/1", "color_hex": "#9EA6B0", "rgba": [0.62, 0.65, 0.69, 1.0], "metal": 0.1, "rough": 0.7, "x": 390.2, "y": 365.0, "z": 364.4, "sx": 5.2, "sy": 36.9, "sz": 61.9}, {"id": 77, "obj_id": "121/180/150879/0", "dt": "-6X2", "role": "terminal", "role_ru": "Клеммник", "part": "", "desc": "ШСД ОВ/ХС, клеммы RS-485 Порт 2 (размыкат.)", "func_text": "ШСД ОВ/ХС, клеммы RS-485 Порт 2 (размыкат.)", "scheme_pages": "&11/1", "color_hex": "#9EA6B0", "rgba": [0.62, 0.65, 0.69, 1.0], "metal": 0.1, "rough": 0.7, "x": 434.2, "y": 365.0, "z": 364.4, "sx": 5.2, "sy": 36.9, "sz": 61.9}, {"id": 78, "obj_id": "121/180/150884/0", "dt": "-3X1", "role": "terminal", "role_ru": "Клеммник", "part": "", "desc": "Клеммник", "func_text": "", "scheme_pages": "", "color_hex": "#9EA6B0", "rgba": [0.62, 0.65, 0.69, 1.0], "metal": 0.1, "rough": 0.7, "x": 478.2, "y": 366.6, "z": 364.4, "sx": 5.2, "sy": 35.2, "sz": 48.6}, {"id": 79, "obj_id": "121/184/150886/0", "dt": "", "role": "wire_duct", "role_ru": "Кабель-канал 40х60", "part": "", "desc": "Кабель-канал 40х60", "func_text": "", "scheme_pages": "", "color_hex": "#737D8A", "rgba": [0.45, 0.49, 0.54, 1.0], "metal": 0.1, "rough": 0.75, "x": 310.0, "y": 309.0, "z": 133.0, "sx": 180.0, "sy": 94.3, "sz": 94.0}, {"id": 80, "obj_id": "121/180/150889/0", "dt": "-8EK1", "role": "fan", "role_ru": "Модуль вентиляторов", "part": "DKC.R5CHTF400", "desc": "Обогреватель\nс вентилятором\n400 Вт, ~230 В", "func_text": "Обогреватель\nс вентилятором\n400 Вт, ~230 В", "scheme_pages": "&9/9", "color_hex": "#333D47", "rgba": [0.2, 0.24, 0.28, 1.0], "metal": 0.45, "rough": 0.45, "x": 325.3, "y": 309.0, "z": 139.5, "sx": 50.4, "sy": 14.1, "sz": 19.2}, {"id": 81, "obj_id": "121/180/150899/0", "dt": "", "role": "device", "role_ru": "Аппарат / узел", "part": "", "desc": "Аппарат / узел", "func_text": "", "scheme_pages": "", "color_hex": "#596B85", "rgba": [0.35, 0.42, 0.52, 1.0], "metal": 0.3, "rough": 0.5, "x": 320.1, "y": 323.6, "z": 133.0, "sx": 60.8, "sy": 69.7, "sz": 94.0}]};
+const HAS_CAD_GLB = true;
+const GLB_URL = "model.glb";
+const W = SCENE_DATA.cab_w / 1000, D = SCENE_DATA.cab_d / 1000, H = SCENE_DATA.cab_h / 1000;
+const IS_R19 = SCENE_DATA.is_rack19;
+
+const vp = document.getElementById('viewport');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(vp.clientWidth, vp.clientHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+vp.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0e1522);
+
+const camera = new THREE.PerspectiveCamera(42, vp.clientWidth / vp.clientHeight, 0.02, 50);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.target.set(0, H * 0.5, 0);
+
+// Освещение (студийная 3-точечная схема)
+scene.add(new THREE.AmbientLight(0xdce8ff, 0.72));
+const dir1 = new THREE.DirectionalLight(0xffffff, 1.35);
+dir1.position.set(2.2, 3.2, 2.8);
+dir1.castShadow = true;
+scene.add(dir1);
+const dir2 = new THREE.DirectionalLight(0x88bbff, 0.55);
+dir2.position.set(-2.5, 1.5, -2.0);
+scene.add(dir2);
+const innerLight = new THREE.PointLight(0xffffff, 0.65, 3.5);
+innerLight.position.set(0, H * 0.72, D * 0.35);
+scene.add(innerLight);
+
+// Пол и сетка
+const grid = new THREE.GridHelper(4.0, 20, 0x2c4a75, 0x182842);
+scene.add(grid);
+
+// Группы для управления видимостью
+const shellGroup = new THREE.Group();
+const wallsGroup = new THREE.Group();
+const doorPivot = new THREE.Group();
+const itemsGroup = new THREE.Group();
+const dimsGroup = new THREE.Group();
+scene.add(shellGroup, wallsGroup, doorPivot, itemsGroup, dimsGroup);
+
+// 1. Полый корпус шкафа (задняя стенка, дно, крыша, угловые стойки, боковые стенки)
+const wallT = IS_R19 ? 0.018 : 0.012;
+const bodyColor = IS_R19 ? 0x232830 : 0xc4cacf;
+const bodyMat = new THREE.MeshStandardMaterial({ color: bodyColor, metalness: 0.4, roughness: 0.52 });
+const edgeMat = new THREE.LineBasicMaterial({ color: IS_R19 ? 0x455060 : 0x6b7480 });
+
+function addPart(parent, w, h, d, x, y, z, mat, addEdges=true) {
+  const geo = new THREE.BoxGeometry(w, h, d);
+  const m = new THREE.Mesh(geo, mat);
+  m.position.set(x, y, z);
+  m.castShadow = true;
+  m.receiveShadow = true;
+  parent.add(m);
+  if (addEdges) {
+    const e = new THREE.LineSegments(new THREE.EdgesGeometry(geo), edgeMat);
+    m.add(e);
+  }
+  return m;
+}
+
+// Дно, крыша, задняя стенка
+addPart(shellGroup, W, wallT, D, 0, wallT/2, 0, bodyMat);
+addPart(shellGroup, W, wallT, D, 0, H - wallT/2, 0, bodyMat);
+addPart(wallsGroup, W, H, wallT, 0, H/2, -D/2 + wallT/2, bodyMat);
+// Боковые стенки (съемные)
+addPart(wallsGroup, wallT, H, D, -W/2 + wallT/2, H/2, 0, bodyMat);
+addPart(wallsGroup, wallT, H, D, W/2 - wallT/2, H/2, 0, bodyMat);
+// Передние вертикальные стойки рамы
+const frW = IS_R19 ? 0.042 : 0.022;
+addPart(shellGroup, frW, H, frW, -W/2 + frW/2, H/2, D/2 - frW/2, bodyMat);
+addPart(shellGroup, frW, H, frW, W/2 - frW/2, H/2, D/2 - frW/2, bodyMat);
+
+// 2. Передняя дверь на левой петле (плавно открывается на 115 град.!)
+doorPivot.position.set(-W/2 + 0.008, 0, D/2);
+const doorMat = new THREE.MeshStandardMaterial({ color: IS_R19 ? 0x1e242c : 0xc0c6cc, metalness: 0.42, roughness: 0.48 });
+if (IS_R19) {
+  // Рамка двери 42U со стеклом в центре
+  const rf = 0.07;
+  addPart(doorPivot, rf, H - 0.02, 0.018, rf/2, H/2, 0.009, doorMat);
+  addPart(doorPivot, rf, H - 0.02, 0.018, W - 0.016 - rf/2, H/2, 0.009, doorMat);
+  addPart(doorPivot, W - 0.016, rf, 0.018, (W - 0.016)/2, H - 0.01 - rf/2, 0.009, doorMat);
+  addPart(doorPivot, W - 0.016, rf, 0.018, (W - 0.016)/2, 0.01 + rf/2, 0.009, doorMat);
+  const glassMat = new THREE.MeshPhysicalMaterial({ color: 0x1a3048, transparent: true, opacity: 0.32, roughness: 0.12, metalness: 0.1 });
+  addPart(doorPivot, W - 0.016 - rf*2, H - 0.02 - rf*2, 0.006, (W - 0.016)/2, H/2, 0.009, glassMat, false);
+} else {
+  addPart(doorPivot, W - 0.016, H - 0.016, 0.016, (W - 0.016)/2, H/2, 0.008, doorMat);
+}
+// Ручка / замок на двери справа
+const handleMat = new THREE.MeshStandardMaterial({ color: 0x1a1c20, metalness: 0.6, roughness: 0.35 });
+addPart(doorPivot, 0.026, 0.11, 0.028, W - 0.055, H * 0.52, 0.024, handleMat, false);
+
+// 3. Генератор HD-текстур лицевых панелей оборудования (узнаваемый промышленный вид!)
+function makeFaceTexture(it) {
+  const cv = document.createElement('canvas');
+  cv.width = 256; cv.height = 256;
+  const ctx = cv.getContext('2d');
+  const dt = (it.dt || '').toUpperCase();
+  const part = (it.part || '').toUpperCase();
+  const role = it.role;
+
+  // Базовый фон панели
+  ctx.fillStyle = it.color_hex || '#445566';
+  ctx.fillRect(0, 0, 256, 256);
+  ctx.strokeStyle = 'rgba(0,0,0,0.45)';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(3, 3, 250, 250);
+
+  if (role === 'breaker' && dt.includes('FV')) {
+    // УЗИП Phoenix PLT-SEC
+    ctx.fillStyle = '#dde2e7'; ctx.fillRect(0, 0, 256, 256);
+    ctx.fillStyle = '#2d3742'; ctx.fillRect(18, 12, 220, 28);
+    ctx.fillStyle = '#e86a17'; ctx.fillRect(24, 58, 208, 124); // оранжевый картридж
+    ctx.fillStyle = '#18b85a'; ctx.fillRect(92, 82, 72, 28); // зеленое окно исправности
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 26px Segoe UI'; ctx.textAlign = 'center';
+    ctx.fillText('УЗИП', 128, 152);
+    ctx.fillStyle = '#111'; ctx.font = 'bold 28px Segoe UI';
+    ctx.fillText(it.dt || 'FV', 128, 228);
+  } else if (role === 'breaker') {
+    // Автомат Schneider Acti9
+    ctx.fillStyle = '#f2f4f7'; ctx.fillRect(0, 0, 256, 256);
+    ctx.fillStyle = '#009e4d'; ctx.fillRect(0, 0, 256, 26); // зеленая полоса Schneider
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 17px Segoe UI'; ctx.textAlign = 'center';
+    ctx.fillText('Schneider Acti9', 128, 19);
+    // Клеммы сверху/снизу
+    ctx.fillStyle = '#333';
+    for (let x of [68, 188]) { ctx.beginPath(); ctx.arc(x, 46, 13, 0, 6.28); ctx.fill(); ctx.beginPath(); ctx.arc(x, 226, 13, 0, 6.28); ctx.fill(); }
+    // Окно индикации ON (красное) + рычажок
+    ctx.fillStyle = '#c82020'; ctx.fillRect(54, 102, 148, 20);
+    ctx.fillStyle = '#1e252e'; ctx.fillRect(40, 126, 176, 44);
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 22px Segoe UI'; ctx.fillText('I-ON', 128, 156);
+    ctx.fillStyle = '#111'; ctx.font = 'bold 28px Segoe UI'; ctx.fillText(it.dt || 'QF', 128, 88);
+  } else if (role === 'psu') {
+    // Блок питания Phoenix QUINT4 / Диодный модуль
+    ctx.fillStyle = '#3c4957'; ctx.fillRect(0, 0, 256, 256);
+    ctx.fillStyle = '#8b99a8'; ctx.fillRect(10, 10, 236, 48);
+    ctx.fillStyle = '#111'; ctx.font = 'bold 20px Segoe UI'; ctx.textAlign = 'center';
+    ctx.fillText(dt.includes('VD') ? 'QUINT DIODE' : 'QUINT POWER', 128, 42);
+    // Вентиляционная решетка
+    ctx.fillStyle = '#1c242c';
+    for (let y = 74; y < 148; y += 12) ctx.fillRect(22, y, 140, 6);
+    // Линейка LED DC OK
+    ctx.fillStyle = '#1de874'; ctx.fillRect(184, 76, 46, 16);
+    ctx.fillStyle = '#f5c518'; ctx.fillRect(184, 102, 46, 16);
+    ctx.fillStyle = '#111'; ctx.fillRect(184, 130, 46, 22);
+    ctx.fillStyle = '#4fd1ff'; ctx.font = 'bold 28px Segoe UI'; ctx.fillText(it.dt || '24V', 128, 198);
+    // Клеммы снизу
+    ctx.fillStyle = '#182028'; ctx.fillRect(14, 214, 228, 30);
+    ctx.fillStyle = '#00a859'; for (let x = 28; x < 230; x += 36) ctx.fillRect(x, 220, 22, 18);
+  } else if (role === 'plc') {
+    // ПЛК Phoenix Axioline F
+    ctx.fillStyle = '#1f2830'; ctx.fillRect(0, 0, 256, 256);
+    ctx.fillStyle = '#009999'; ctx.fillRect(0, 0, 256, 28);
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 18px Segoe UI'; ctx.textAlign = 'center';
+    ctx.fillText('PHOENIX AXL F', 128, 21);
+    // Зеленая клеммная колодка + LED каналов
+    for (let r = 0; r < 8; r++) {
+      const y = 44 + r * 20;
+      ctx.fillStyle = (r % 3 === 0) ? '#22f07a' : '#2a4a38';
+      ctx.fillRect(24, y, 16, 10); ctx.fillRect(52, y, 16, 10);
+      ctx.fillStyle = '#00a859'; ctx.fillRect(92, y - 2, 140, 14);
+      ctx.fillStyle = '#111'; ctx.fillRect(102, y + 1, 20, 8); ctx.fillRect(140, y + 1, 20, 8); ctx.fillRect(178, y + 1, 20, 8);
+    }
+    ctx.fillStyle = '#4fd1ff'; ctx.font = 'bold 28px Segoe UI'; ctx.fillText(it.dt || 'PLC', 128, 236);
+  } else if (role === 'switch') {
+    const isMoxa = part.includes('MOXA') || dt.includes('6U') || (it.desc || '').toUpperCase().includes('MOXA');
+    if (isMoxa) {
+      ctx.fillStyle = '#143c6d'; ctx.fillRect(0, 0, 256, 256);
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 26px Segoe UI'; ctx.textAlign = 'center';
+      ctx.fillText('MOXA MGate', 128, 36);
+      // 2 порта DB9 RS-485
+      for (let x of [40, 144]) {
+        ctx.fillStyle = '#b8c4d0'; ctx.fillRect(x, 66, 72, 40);
+        ctx.fillStyle = '#1c2430'; ctx.fillRect(x + 8, 74, 56, 24);
+      }
+      // RJ45
+      ctx.fillStyle = '#111'; ctx.fillRect(96, 134, 64, 44);
+      ctx.fillStyle = '#22f07a'; ctx.fillRect(102, 138, 12, 8); ctx.fillStyle = '#f5c518'; ctx.fillRect(142, 138, 12, 8);
+      ctx.fillStyle = '#7de3ff'; ctx.font = 'bold 28px Segoe UI'; ctx.fillText(it.dt || 'MOXA', 128, 224);
+    } else {
+      // Siemens SCALANCE
+      ctx.fillStyle = '#166673'; ctx.fillRect(0, 0, 256, 256);
+      ctx.fillStyle = '#e8f4f6'; ctx.fillRect(0, 0, 256, 36);
+      ctx.fillStyle = '#006875'; ctx.font = 'bold 22px Segoe UI'; ctx.textAlign = 'center';
+      ctx.fillText('SIEMENS SCALANCE', 128, 26);
+      // Ряд портов RJ45 + 2 SFP
+      for (let i = 0; i < 6; i++) {
+        const x = 16 + i * 38;
+        ctx.fillStyle = '#101820'; ctx.fillRect(x, 64, 30, 34);
+        ctx.fillStyle = '#22f07a'; ctx.fillRect(x + 3, 66, 8, 6);
+        ctx.fillStyle = '#f5c518'; ctx.fillRect(x + 19, 66, 8, 6);
+      }
+      // 2 SFP порта оптики
+      for (let i = 0; i < 2; i++) {
+        const x = 44 + i * 96;
+        ctx.fillStyle = '#c0cbd4'; ctx.fillRect(x, 122, 72, 42);
+        ctx.fillStyle = '#101820'; ctx.fillRect(x + 8, 130, 56, 26);
+        ctx.fillStyle = '#3088ff'; ctx.fillRect(x + 14, 136, 18, 14); ctx.fillRect(x + 40, 136, 18, 14);
+      }
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 28px Segoe UI'; ctx.fillText(it.dt || 'SW', 128, 222);
+    }
+  } else if (role === 'patch_panel') {
+    // Оптический кросс с синими адаптерами LC
+    ctx.fillStyle = '#232a34'; ctx.fillRect(0, 0, 256, 256);
+    ctx.fillStyle = '#d0d8e2'; ctx.font = 'bold 20px Segoe UI'; ctx.textAlign = 'center';
+    ctx.fillText('ОПТИЧЕСКИЙ КРОСС LC', 128, 34);
+    for (let r = 0; r < 2; r++) {
+      for (let c = 0; c < 6; c++) {
+        const x = 18 + c * 37, y = 66 + r * 54;
+        ctx.fillStyle = '#1b72e8'; ctx.fillRect(x, y, 28, 36);
+        ctx.fillStyle = '#0a1628'; ctx.fillRect(x + 5, y + 6, 8, 24); ctx.fillRect(x + 15, y + 6, 8, 24);
+      }
+    }
+    ctx.fillStyle = '#7de3ff'; ctx.font = 'bold 28px Segoe UI'; ctx.fillText(it.dt || 'XF', 128, 224);
+  } else if (role === 'server') {
+    // Сервер Dell 2U (корзины дисков + LED)
+    ctx.fillStyle = '#1c2026'; ctx.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 4; i++) {
+      for (let r = 0; r < 2; r++) {
+        const x = 14 + i * 58, y = 40 + r * 74;
+        ctx.fillStyle = '#2d333d'; ctx.fillRect(x, y, 50, 62);
+        ctx.fillStyle = '#0e1116'; ctx.fillRect(x + 4, y + 10, 42, 34);
+        ctx.fillStyle = '#22f07a'; ctx.fillRect(x + 6, y + 50, 10, 6);
+        ctx.fillStyle = '#1e78e8'; ctx.fillRect(x + 34, y + 48, 12, 10);
+      }
+    }
+    ctx.fillStyle = '#4fd1ff'; ctx.font = 'bold 26px Segoe UI'; ctx.textAlign = 'center';
+    ctx.fillText('DELL SERVER ' + (it.dt || ''), 128, 228);
+  } else if (role === 'ups') {
+    // ИБП 2U с синим ЖК-дисплеем
+    ctx.fillStyle = '#181c22'; ctx.fillRect(0, 0, 256, 256);
+    // Вент. решетка слева
+    ctx.fillStyle = '#0a0d12';
+    for (let y = 36; y < 210; y += 16) ctx.fillRect(14, y, 86, 8);
+    // Синий LCD экран в центре
+    ctx.fillStyle = '#0e4c8a'; ctx.fillRect(114, 54, 124, 92);
+    ctx.strokeStyle = '#4fd1ff'; ctx.lineWidth = 3; ctx.strokeRect(114, 54, 124, 92);
+    ctx.fillStyle = '#9ef0ff'; ctx.font = 'bold 22px monospace'; ctx.textAlign = 'center';
+    ctx.fillText('230V 100%', 176, 96);
+    ctx.font = 'bold 16px monospace'; ctx.fillText('ONLINE OK', 176, 126);
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 26px Segoe UI'; ctx.fillText('ИБП ' + (it.dt || ''), 176, 212);
+  } else if (role === 'pdu') {
+    // PDU розетки + красный тумблер
+    ctx.fillStyle = '#2a2e35'; ctx.fillRect(0, 0, 256, 256);
+    ctx.fillStyle = '#d62828'; ctx.fillRect(16, 70, 32, 116); // красный выключатель
+    for (let i = 0; i < 4; i++) {
+      const cx = 86 + i * 44;
+      ctx.fillStyle = '#10141a'; ctx.beginPath(); ctx.arc(cx, 128, 18, 0, 6.28); ctx.fill();
+      ctx.fillStyle = '#ccc'; ctx.beginPath(); ctx.arc(cx - 6, 128, 3, 0, 6.28); ctx.fill();
+      ctx.beginPath(); ctx.arc(cx + 6, 128, 3, 0, 6.28); ctx.fill();
+    }
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 22px Segoe UI'; ctx.textAlign = 'center';
+    ctx.fillText(it.dt || 'PDU', 128, 226);
+  } else if (role === 'fan') {
+    // Модуль вентиляторов (круги крыльчаток)
+    ctx.fillStyle = '#222830'; ctx.fillRect(0, 0, 256, 256);
+    for (let r = 0; r < 2; r++) for (let c = 0; c < 3; c++) {
+      const cx = 46 + c * 82, cy = 72 + r * 110;
+      ctx.fillStyle = '#0d1116'; ctx.beginPath(); ctx.arc(cx, cy, 34, 0, 6.28); ctx.fill();
+      ctx.strokeStyle = '#687687'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(cx, cy, 26, 0, 6.28); ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx, cy, 12, 0, 6.28); ctx.stroke();
+    }
+  } else if (role === 'terminal') {
+    // Контрастные клеммы Phoenix PT 2.5 / PT 4-HESILED / PT 2.5-MT (размыкатель)
+    const isPE = (it.desc || '').toUpperCase().includes('PE');
+    const isFuse = dt.includes('2X5') || part.includes('3211905') || dt.includes('62X');
+    const isDisc = dt.includes('6X1') || dt.includes('6X2');
+    const isBlue = dt.includes('2X3');
+    ctx.fillStyle = isPE ? '#9ee01a' : (isFuse ? '#2e333a' : (isBlue ? '#3b78c8' : '#d5dbe2'));
+    ctx.fillRect(0, 0, 256, 256);
+    ctx.strokeStyle = '#333'; ctx.lineWidth = 8; ctx.strokeRect(4, 4, 248, 248);
+    // Гнезда под провод (верх/низ)
+    ctx.fillStyle = '#1b1e23';
+    ctx.beginPath(); ctx.arc(128, 46, 28, 0, 6.28); ctx.fill();
+    ctx.beginPath(); ctx.arc(128, 210, 28, 0, 6.28); ctx.fill();
+    if (isFuse) {
+      // Предохранительный держатель + красный LED
+      ctx.fillStyle = '#16191e'; ctx.fillRect(50, 86, 156, 84);
+      ctx.fillStyle = '#ff3b30'; ctx.beginPath(); ctx.arc(128, 128, 18, 0, 6.28); ctx.fill();
+    } else if (isDisc) {
+      // Оранжевый нож-размыкатель PT 2,5-MT
+      ctx.fillStyle = '#f26d0f'; ctx.fillRect(42, 92, 172, 72);
+      ctx.fillStyle = '#111'; ctx.fillRect(72, 118, 112, 20);
+    } else {
+      // Оранжевые кнопки-толкатели Push-in
+      ctx.fillStyle = '#f26d0f'; ctx.fillRect(74, 88, 108, 26); ctx.fillRect(74, 142, 108, 26);
+    }
+  } else if (role === 'wire_duct') {
+    // Перфорированный кабель-канал 40х60
+    ctx.fillStyle = '#6d7784'; ctx.fillRect(0, 0, 256, 256);
+    ctx.fillStyle = '#3d454f';
+    for (let x = 10; x < 246; x += 22) ctx.fillRect(x, 12, 8, 232);
+  } else if (it.dt) {
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 30px Segoe UI'; ctx.textAlign = 'center';
+    ctx.fillText(it.dt, 128, 140);
+  }
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+// 3b. Все внутренние аппараты из EPLAN Pro Panel с реалистичными лицевыми панелями
+const clickableMeshes = [];
+const meshById = new Map();
+const labelObjects = []; // { el, pos3d, id }
+const seenTagDts = new Set();
+
+for (const it of SCENE_DATA.items) {
+  const sx = Math.max(0.004, it.sx / 1000);
+  const syE = Math.max(0.004, it.sy / 1000);
+  const szE = Math.max(0.004, it.sz / 1000);
+  const gx = (it.x + it.sx / 2) / 1000 - W / 2;
+  const gy = Math.max(szE / 2, (it.z + it.sz / 2) / 1000);
+  const gz = D / 2 - (it.y + it.sy / 2) / 1000;
+
+  let mesh;
+  if (it.role === 'gland' && sx < 0.05 && syE < 0.05) {
+    // Настоящий 3D-цилиндр сальника снизу!
+    const geo = new THREE.CylinderGeometry(sx * 0.45, sx * 0.48, szE, 12);
+    const mat = new THREE.MeshStandardMaterial({ color: 0x646e78, metalness: 0.25, roughness: 0.55 });
+    mesh = new THREE.Mesh(geo, mat);
+  } else {
+    const sideMat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color(it.color_hex),
+      metalness: it.metal,
+      roughness: it.rough,
+    });
+    const faceTex = makeFaceTexture(it);
+    const faceMat = new THREE.MeshStandardMaterial({
+      map: faceTex,
+      metalness: Math.min(0.35, it.metal),
+      roughness: Math.max(0.35, it.rough),
+    });
+    const geo = new THREE.BoxGeometry(sx, szE, syE);
+    // Индексы граней BoxGeometry: 0:+X, 1:-X, 2:+Y(верх), 3:-Y(низ), 4:+Z(лицо!), 5:-Z(зад)
+    const mats = (it.role === 'fan')
+      ? [sideMat, sideMat, faceMat, sideMat, sideMat, sideMat]
+      : [sideMat, sideMat, sideMat, sideMat, faceMat, sideMat];
+    mesh = new THREE.Mesh(geo, mats);
+    const ed = new THREE.LineSegments(
+      new THREE.EdgesGeometry(geo),
+      new THREE.LineBasicMaterial({ color: 0x0b1018, transparent: true, opacity: 0.5 })
+    );
+    mesh.add(ed);
+  }
+  mesh.position.set(gx, gy, gz);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  mesh.userData = { item: it, origColor: it.color_hex };
+
+  // Объемный рычажок на автомате
+  if (it.role === 'breaker' && !(it.dt || '').toUpperCase().includes('FV') && sx >= 0.015) {
+    const tog = new THREE.Mesh(new THREE.BoxGeometry(sx * 0.52, 0.013, 0.015), new THREE.MeshStandardMaterial({ color: 0x1a222d, roughness: 0.4 }));
+    tog.position.set(0, -0.002, syE / 2 + 0.007);
+    mesh.add(tog);
+  }
+
+  itemsGroup.add(mesh);
+  clickableMeshes.push(mesh);
+  meshById.set(it.id, mesh);
+
+  // Живая 3D-подпись: ТОЛЬКО чистое ОУ (включая все клеммники -1X1, -1X2, -2X3, -2X5, -4X1, -5X1, -6X1, -6X2, по 1 бирке на ОУ!)
+  const isJunkDt = it.dt === '-62X1' || it.dt === '-3X1';
+  const wantTag = it.dt && !isJunkDt && !['accessory', 'din_rail', 'wire_duct', 'mounting_plate', 'gland'].includes(it.role) && !seenTagDts.has(it.dt);
+  if (wantTag) {
+    seenTagDts.add(it.dt);
+    const el = document.createElement('div');
+    el.className = 'tag3d';
+    el.dataset.id = it.id;
+    el.textContent = it.dt;
+    el.onclick = (e) => { e.stopPropagation(); selectItem(it.id, true); };
+    document.getElementById('labelsLayer').appendChild(el);
+    labelObjects.push({ el, pos3d: new THREE.Vector3(gx, gy + szE * 0.50, gz + syE * 0.52), id: it.id });
+  }
+}
+
+// 4. Габаритные линии
+function addDimLine(p1, p2, col=0x4fd1ff) {
+  const g = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(...p1), new THREE.Vector3(...p2)]);
+  dimsGroup.add(new THREE.Line(g, new THREE.LineBasicMaterial({ color: col })));
+}
+const off = 0.06;
+addDimLine([-W/2, 0.01, D/2 + off], [W/2, 0.01, D/2 + off]);
+addDimLine([W/2 + off, 0, D/2], [W/2 + off, H, D/2]);
+addDimLine([W/2 + off, 0.01, -D/2], [W/2 + off, 0.01, D/2]);
+
+// Управление дверью / стенками / рентгеном
+let doorTargetAngle = -1.95; // сразу открыта, чтобы сразу видеть начинку!
+let doorOpen = true;
+let doorHidden = false;
+let wallsHidden = false;
+let xrayOn = false;
+let labelsOn = true;
+
+window.toggleLabels = () => {
+  labelsOn = !labelsOn;
+  document.getElementById('labelsLayer').style.display = labelsOn ? 'block' : 'none';
+  const b = document.getElementById('btnLabels');
+  b.classList.toggle('active', labelsOn);
+  b.textContent = labelsOn ? 'Подписи (Вкл)' : 'Подписи (Выкл)';
+};
+
+window.toggleDoor = () => {
+  doorOpen = !doorOpen;
+  doorTargetAngle = doorOpen ? -1.95 : 0;
+  document.getElementById('btnDoor').classList.toggle('active', doorOpen);
+  document.getElementById('btnDoor').textContent = doorOpen ? 'Закрыть дверь' : 'Открыть дверь';
+};
+document.getElementById('btnDoor').textContent = 'Закрыть дверь';
+
+window.toggleHideDoor = () => {
+  doorHidden = !doorHidden;
+  doorPivot.visible = !doorHidden;
+  document.getElementById('btnHideDoor').classList.toggle('active', doorHidden);
+};
+
+let cadShellMats = [];
+let cadDoorMats = [];
+const cadShellGroup = new THREE.Group();
+const cadEquipGroup = new THREE.Group();
+scene.add(cadShellGroup, cadEquipGroup);
+
+window.toggleWalls = () => {
+  wallsHidden = !wallsHidden;
+  wallsGroup.visible = !wallsHidden;
+  cadShellGroup.visible = !wallsHidden;
+  document.getElementById('btnWalls').classList.toggle('active', wallsHidden);
+};
+
+window.toggleXray = () => {
+  xrayOn = !xrayOn;
+  [bodyMat, doorMat].forEach(m => { m.transparent = xrayOn; m.opacity = xrayOn ? 0.16 : 1.0; m.needsUpdate = true; });
+  cadShellMats.forEach(m => { m.transparent = xrayOn || m.userData._origTransp; m.opacity = xrayOn ? 0.16 : m.userData._origOp; m.depthWrite = !xrayOn; m.needsUpdate = true; });
+  cadDoorMats.forEach(m => { m.transparent = xrayOn || m.userData._origTransp; m.opacity = xrayOn ? 0.16 : m.userData._origOp; m.depthWrite = !xrayOn; m.needsUpdate = true; });
+  document.getElementById('btnXray').classList.toggle('active', xrayOn);
+};
+
+// Загрузка реальной детальной 3D CAD-модели из EPLAN Pro Panel (model.glb)
+let cadClickable = [];
+if (HAS_CAD_GLB) {
+  const loader = new GLTFLoader();
+  loader.load(GLB_URL, (gltf) => {
+    // Прячем процедурные «квадратики» — показываем 100% реальную CAD-геометрию Pro Panel!
+    shellGroup.visible = false;
+    wallsGroup.visible = false;
+    itemsGroup.visible = false;
+    // Прячем процедурную дверь внутри doorPivot, чтобы осталась только реальная CAD-дверь
+    doorPivot.children.forEach(ch => { ch.visible = false; });
+
+    const itemByObjId = new Map();
+    const itemByDt = new Map();
+    for (const it of SCENE_DATA.items) {
+      if (it.obj_id) itemByObjId.set(it.obj_id, it);
+      if (it.dt && !itemByDt.has(it.dt)) itemByDt.set(it.dt, it);
+    }
+
+    const root = gltf.scene.children[0] || gltf.scene;
+    const nodes = [...root.children];
+    // Важно: временно обнуляем угол doorPivot перед attach(), чтобы дверь прикрепилась в закрытом положении
+    const savedRot = doorPivot.rotation.y;
+    doorPivot.rotation.y = 0;
+    doorPivot.updateMatrixWorld(true);
+    gltf.scene.updateMatrixWorld(true);
+
+    for (const nd of nodes) {
+      const ud = nd.userData || {};
+      const isDoor = !!ud.is_door;
+      const isShell = !!ud.is_shell;
+      const matched = (ud.obj_id && itemByObjId.get(ud.obj_id)) || (ud.dt && itemByDt.get(ud.dt)) || null;
+
+      // Клонируем материалы для независимой подсветки и рентгена
+      nd.traverse(sub => {
+        if (!sub.isMesh) return;
+        sub.castShadow = true;
+        sub.receiveShadow = true;
+        if (sub.material) {
+          sub.material = sub.material.clone();
+          sub.material.userData._origOp = sub.material.opacity;
+          sub.material.userData._origTransp = sub.material.transparent;
+          if (isShell) cadShellMats.push(sub.material);
+          if (isDoor) cadDoorMats.push(sub.material);
+        }
+        if (matched) {
+          sub.userData.item = matched;
+          sub.userData.cadOwner = nd;
+          cadClickable.push(sub);
+        }
+      });
+
+      if (matched) {
+        nd.userData.item = matched;
+        meshById.set(matched.id, nd);
+      }
+
+      if (isDoor) {
+        doorPivot.attach(nd);
+      } else if (isShell) {
+        cadShellGroup.attach(nd);
+      } else {
+        cadEquipGroup.attach(nd);
+      }
+    }
+    doorPivot.rotation.y = savedRot;
+    cadShellGroup.visible = !wallsHidden;
+    const bdg = document.getElementById('cadBadge');
+    if (bdg) bdg.style.display = 'none';
+  }, undefined, (err) => {
+    // Фолбэк (например при открытии file:// без HTTP-сервера): оставляем процедурный 3D-вид
+    console.warn('CAD GLB load fallback:', err);
+    const bdg = document.getElementById('cadBadge');
+    if (bdg) bdg.style.display = 'none';
+  });
+}
+
+window.toggleDims = () => {
+  dimsGroup.visible = !dimsGroup.visible;
+  document.getElementById('btnDims').classList.toggle('active', dimsGroup.visible);
+};
+
+// Камеры и быстрые виды
+const dist = Math.max(W, H, D) * 1.65;
+let camGoal = null, tgtGoal = null;
+window.setView = (v) => {
+  const cy = H * 0.5;
+  tgtGoal = new THREE.Vector3(0, cy, 0);
+  if (v === 'front') camGoal = new THREE.Vector3(0, cy, dist);
+  else if (v === 'back') camGoal = new THREE.Vector3(0, cy, -dist);
+  else if (v === 'left') camGoal = new THREE.Vector3(-dist, cy, 0);
+  else if (v === 'right') camGoal = new THREE.Vector3(dist, cy, 0);
+  else if (v === 'top') camGoal = new THREE.Vector3(0, H + dist, 0.01);
+  else if (v === 'bottom') camGoal = new THREE.Vector3(0, -dist, 0.01);
+  else camGoal = new THREE.Vector3(dist * 0.72, cy + dist * 0.35, dist * 0.82);
+};
+setView('iso');
+camera.position.copy(camGoal);
+
+// Клик по аппарату (Raycaster) и подсветка
+let selectedMesh = null;
+let highlightBox = null;
+const raycaster = new THREE.Raycaster();
+const mouse = new THREE.Vector2();
+let downPt = { x: 0, y: 0 };
+
+renderer.domElement.addEventListener('pointerdown', e => { downPt = { x: e.clientX, y: e.clientY }; });
+renderer.domElement.addEventListener('pointerup', e => {
+  if (Math.hypot(e.clientX - downPt.x, e.clientY - downPt.y) > 5) return;
+  const rect = renderer.domElement.getBoundingClientRect();
+  mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(mouse, camera);
+  const targets = cadClickable.length > 0 ? cadClickable : clickableMeshes;
+  const hits = raycaster.intersectObjects(targets, false);
+  if (hits.length > 0 && hits[0].object.userData.item) selectItem(hits[0].object.userData.item.id, false);
+});
+
+function setMeshEmissive(m, hex) {
+  if (!m) return;
+  const applyMat = (mt) => { if (mt && mt.emissive) mt.emissive.setHex(hex); };
+  if (m.traverse) {
+    m.traverse(sub => {
+      if (!sub.isMesh || !sub.material) return;
+      if (Array.isArray(sub.material)) sub.material.forEach(applyMat);
+      else applyMat(sub.material);
+    });
+  }
+}
+
+window.selectItem = (id, fly=true) => {
+  if (highlightBox) { scene.remove(highlightBox); highlightBox = null; }
+  if (selectedMesh) { setMeshEmissive(selectedMesh, 0x000000); }
+  const m = meshById.get(id);
+  if (!m) return;
+  selectedMesh = m;
+  setMeshEmissive(m, 0x165e7a);
+  highlightBox = new THREE.BoxHelper(m, 0x4fd1ff);
+  scene.add(highlightBox);
+
+  const it = m.userData.item;
+  document.getElementById('infoCard').innerHTML = `
+    <div class="k">ОУ</div><div class="v dt">${it.dt || '(без ОУ)'}</div>
+    <div class="k">Тип</div><div class="v">${it.role_ru}</div>
+    <div class="k">Описание</div><div class="v">${it.desc || '-'}</div>
+    <div class="k">Артикул</div><div class="v">${it.part || '-'}</div>
+    <div class="k">Лист схемы</div><div class="v pg">${it.scheme_pages || 'см. схему шкафа'}</div>
+    <div class="k">Габарит</div><div class="v">${Math.round(it.sx)} х ${Math.round(it.sz)} х ${Math.round(it.sy)} мм</div>
+    <div class="k">Коорд. Z</div><div class="v">${Math.round(it.z)} мм от основания</div>
+  `;
+  document.querySelectorAll('.row').forEach(r => r.classList.toggle('sel', Number(r.dataset.id) === id));
+  document.querySelectorAll('.tag3d').forEach(t => t.classList.toggle('sel', Number(t.dataset.id) === id));
+  if (fly) {
+    if (!doorOpen && !doorHidden) toggleDoor();
+    const box = new THREE.Box3().setFromObject(m);
+    const ctr = new THREE.Vector3();
+    box.getCenter(ctr);
+    tgtGoal = ctr.clone();
+    camGoal = ctr.clone().add(new THREE.Vector3(0.28, 0.14, 0.55));
+  }
+};
+
+// Список оборудования справа (только значимые элементы с ОУ или артикулом)
+const listItems = SCENE_DATA.items.filter(x => x.dt || x.part || ['breaker','psu','plc','switch','patch_panel','ups','server','kvm','pdu','fan','gland'].includes(x.role));
+window.renderList = () => {
+  const q = document.getElementById('searchInput').value.trim().toLowerCase();
+  const box = document.getElementById('devList');
+  box.innerHTML = '';
+  for (const it of listItems) {
+    const s = `${it.dt} ${it.desc} ${it.part} ${it.scheme_pages} ${it.role_ru}`.toLowerCase();
+    if (q && !s.includes(q)) continue;
+    const div = document.createElement('div');
+    div.className = 'row';
+    div.dataset.id = it.id;
+    div.onclick = () => selectItem(it.id, true);
+    div.innerHTML = `<div><div class="rdt">${it.dt || it.role_ru}</div><div class="rdesc">${it.desc}</div></div><div class="rpg">${it.scheme_pages}</div>`;
+    box.appendChild(div);
+  }
+};
+renderList();
+
+// QR и AR: на iPhone/iPad показываем прямую нативную ссылку <a rel="ar" href="model.usdz"> (100% надежный Apple AR Quick Look!)
+const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+if (isIOS) {
+  const iosA = document.getElementById('arIosLink');
+  const arB = document.getElementById('arBtn');
+  if (iosA && arB) { iosA.style.display = 'inline-flex'; arB.style.display = 'none'; }
+}
+window.openAR = () => { window.location.href = 'ar.html'; };
+window.showQR = () => {
+  const url = "https://dcs-3d.github.io/dac-hv-out/" || window.location.href;
+  document.getElementById('qrUrl').textContent = url;
+  const imgUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=6&data=' + encodeURIComponent(url);
+  document.getElementById('qrImg').innerHTML = `<img src="${imgUrl}" width="220" height="220" alt="QR">`;
+  document.getElementById('qrModal').classList.add('show');
+};
+
+// Ресайз и цикл анимации
+window.addEventListener('resize', () => {
+  camera.aspect = vp.clientWidth / vp.clientHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(vp.clientWidth, vp.clientHeight);
+});
+
+const _projV = new THREE.Vector3();
+function updateLabels() {
+  if (!labelsOn) return;
+  const w = vp.clientWidth, h = vp.clientHeight;
+  const placed = [];
+  for (const lo of labelObjects) {
+    _projV.copy(lo.pos3d).project(camera);
+    if (_projV.z > 1 || _projV.z < -1) { lo.el.style.display = 'none'; continue; }
+    let x = (_projV.x * 0.5 + 0.5) * w;
+    let y = (-_projV.y * 0.5 + 0.5) * h;
+    if (x < -40 || x > w + 40 || y < -20 || y > h + 20) { lo.el.style.display = 'none'; continue; }
+    // Анти-наложение бирок в 2D: если соседняя бирка слишком близко, аккуратно сдвигаем по Y
+    for (let tries = 0; tries < 4; tries++) {
+      let hit = false;
+      for (const p of placed) {
+        if (Math.abs(x - p.x) < 34 && Math.abs(y - p.y) < 15) { y -= 16; hit = true; break; }
+      }
+      if (!hit) break;
+    }
+    placed.push({ x, y });
+    lo.el.style.display = 'block';
+    lo.el.style.left = x + 'px';
+    lo.el.style.top = y + 'px';
+  }
+}
+
+function animate() {
+  requestAnimationFrame(animate);
+  doorPivot.rotation.y += (doorTargetAngle - doorPivot.rotation.y) * 0.12;
+  if (camGoal && tgtGoal) {
+    camera.position.lerp(camGoal, 0.1);
+    controls.target.lerp(tgtGoal, 0.1);
+    if (camera.position.distanceTo(camGoal) < 0.015) { camGoal = null; tgtGoal = null; }
+  }
+  controls.update();
+  renderer.render(scene, camera);
+  updateLabels();
+}
+animate();
+</script>
+<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('../sw.js').catch(()=>{});}</script>
+</body>
+</html>

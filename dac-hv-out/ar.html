@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AR 1:1 - Шкаф уличный УХЛ1 DAC-HV-OUT (1200х800х400) (DCS)</title>
+<script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js"></script>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Segoe UI',Arial,sans-serif;background:#0e1522;color:#fff;height:100vh;display:flex;flex-direction:column}
+  header{background:#132036;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #24395c}
+  a{color:#4fd1ff;text-decoration:none;font-size:13px;font-weight:600}
+  model-viewer{flex:1;width:100%;background:radial-gradient(#1b2c47,#0b111d)}
+  .ar-cta{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);background:#0e8a4d;color:#fff;border:none;border-radius:26px;padding:12px 22px;font-size:15px;font-weight:700;box-shadow:0 4px 16px rgba(0,0,0,.45);cursor:pointer}
+  .foot{background:#111c2e;padding:8px 14px;font-size:12px;color:#9eb3cf;text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <div><b>DCS AR 1:1</b> - Шкаф уличный УХЛ1 DAC-HV-OUT (1200х800х400) (800х1299х433 мм)</div>
+  <a href="index.html">Интерактивный 3D</a>
+</header>
+<model-viewer
+  src="model.glb"
+  ios-src="model.usdz"
+  alt="3D-модель шкафа Шкаф уличный УХЛ1 DAC-HV-OUT (1200х800х400)"
+  ar
+  ar-modes="quick-look webxr scene-viewer"
+  ar-scale="fixed"
+  camera-controls
+  touch-action="pan-y"
+  shadow-intensity="1"
+  exposure="1.1">
+  <button slot="ar-button" class="ar-cta">Поставить шкаф в комнате 1:1 (AR)</button>
+</model-viewer>
+<div class="foot">Масштаб AR зафиксирован ровно 1:1 (0.80 х 1.30 х 0.43 м). Нажмите зеленую кнопку на телефоне и наведите камеру на пол.</div>
+<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('../sw.js').catch(()=>{});}</script>
+</body>
+</html>
