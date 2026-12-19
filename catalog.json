@@ -1,10 +1,10 @@
 {
   "dac-ec": {
     "title": "ШСД ЭЦ DAC-EC (1000х600х300)",
-    "size_mm": "600x1020x308",
-    "items_count": 85,
+    "size_mm": "600x1028x308",
+    "items_count": 95,
     "url": "https://dcs-3d.github.io/dac-ec/",
-    "updated": "17.12.2026 15:46"
+    "updated": "19.12.2026 20:09"
   },
   "1-ad01-srv1": {
     "title": "Серверный шкаф 1-AD01+SRV1 (42U)",
@@ -50,31 +50,31 @@
   },
   "dac-hv": {
     "title": "ШСД ОВ/ХС DAC-HV (1000х600х300)",
-    "size_mm": "600x1020x308",
-    "items_count": 85,
+    "size_mm": "600x1028x308",
+    "items_count": 95,
     "url": "https://dcs-3d.github.io/dac-hv/",
-    "updated": "17.12.2026 15:46"
+    "updated": "19.12.2026 20:09"
   },
   "dac-el": {
     "title": "ШСД ЭЛ DAC-EL (1000х600х300)",
-    "size_mm": "600x1020x308",
+    "size_mm": "600x1022x308",
     "items_count": 99,
     "url": "https://dcs-3d.github.io/dac-el/",
-    "updated": "17.12.2026 15:46"
+    "updated": "19.12.2026 20:09"
   },
   "dac-it": {
     "title": "ШСД ИТ DAC-IT (1000х600х300)",
-    "size_mm": "600x1020x308",
+    "size_mm": "600x1028x308",
     "items_count": 97,
     "url": "https://dcs-3d.github.io/dac-it/",
-    "updated": "19.12.2026 19:09"
+    "updated": "19.12.2026 20:09"
   },
   "dac-site": {
     "title": "ШСД ОП DAC-SITE (1000х600х300)",
-    "size_mm": "600x1020x308",
-    "items_count": 85,
+    "size_mm": "600x1028x308",
+    "items_count": 95,
     "url": "https://dcs-3d.github.io/dac-site/",
-    "updated": "17.12.2026 15:46"
+    "updated": "19.12.2026 20:09"
   },
   "mss-shkaf-ath": {
     "title": "Шкаф МСС+ШКАФ АТХ",
